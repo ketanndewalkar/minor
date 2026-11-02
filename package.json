@@ -1,0 +1,12 @@
+{
+  "name": "scholar-metrics-root",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start:backend": "npm --prefix Backend start",
+    "start:frontend": "npm --prefix Frontend run dev",
+    "build:frontend": "npm --prefix Frontend run build",
+    "install:all": "npm --prefix Backend install && npm --prefix Frontend install"
+  }
+}
+

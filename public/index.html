@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ScholarMetrics - Google Scholar Citation Analyzer & Excel Exporter</title>
+  
+  <!-- Modern Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Chart.js for citation history visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Background Glow Effects -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <!-- Navigation Bar -->
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="nav-brand" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+        <div class="brand-icon">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">Scholar<span class="brand-accent">Metrics</span></span>
+          <span class="brand-badge">Academic Minor Project</span>
+        </div>
+      </div>
+
+      <div class="nav-actions">
+        <button id="themeToggleBtn" class="btn-icon" title="Toggle Light/Dark Theme">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- Clean & Simple Hero Section -->
+    <section class="hero-section" id="heroSection">
+      <div class="simple-brand">
+        <i class="fa-solid fa-graduation-cap simple-brand-icon"></i>
+        <h1 class="simple-title">Google Scholar Explorer</h1>
+      </div>
+      
+      <!-- Minimalist Clean Search Box -->
+      <div class="search-container">
+        <form id="searchForm" class="search-form">
+          <div class="search-input-wrapper">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            <input 
+              type="text" 
+              id="searchInput" 
+              class="search-input" 
+              placeholder="Search researcher name or paste Scholar profile URL..." 
+              autocomplete="off"
+              required
+            >
+            <button type="button" id="clearSearchBtn" class="clear-btn" title="Clear search">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <button type="submit" id="searchBtn" class="btn btn-primary search-submit-btn">
+            <span class="btn-text-inner"><i class="fa-solid fa-arrow-right"></i> Search</span>
+            <span class="btn-spinner"><i class="fa-solid fa-circle-notch fa-spin"></i></span>
+          </button>
+        </form>
+
+        <!-- Subtle quick hints -->
+        <div class="search-hints">
+          <span class="hints-label">Try:</span>
+          <span class="hint-pill" onclick="searchExample('Andrew Ng')">Andrew Ng</span>
+          <span class="hint-pill" onclick="searchExample('Geoffrey Hinton')">Geoffrey Hinton</span>
+          <span class="hint-pill" onclick="searchExample('Yann LeCun')">Yann LeCun</span>
+          <span class="hint-pill" onclick="searchExample('Fei-Fei Li')">Fei-Fei Li</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Disambiguation / Search Results Selection (When multiple scholars match) -->
+    <section id="searchResultsSection" class="section search-results-section hidden">
+      <div class="section-header">
+        <h2><i class="fa-solid fa-users"></i> Select a Matching Scholar</h2>
+        <p>Multiple researchers found. Choose one to view their complete citation analytics:</p>
+      </div>
+      <div id="searchResultsList" class="results-grid"></div>
+    </section>
+
+    <!-- Loading Skeleton Shimmer -->
+    <section id="loadingSkeleton" class="section skeleton-section hidden">
+      <div class="skeleton-card skeleton-header"></div>
+      <div class="skeleton-grid">
+        <div class="skeleton-card skeleton-stat"></div>
+        <div class="skeleton-card skeleton-stat"></div>
+        <div class="skeleton-card skeleton-stat"></div>
+        <div class="skeleton-card skeleton-stat"></div>
+      </div>
+      <div class="skeleton-card skeleton-chart"></div>
+      <div class="skeleton-card skeleton-table"></div>
+    </section>
+
+    <!-- Scholar Profile & Analytics Dashboard -->
+    <section id="dashboardSection" class="section dashboard-section hidden">
+      
+      <!-- Top Author Profile Card -->
+      <div class="profile-card">
+        <div class="profile-left">
+          <div class="avatar-wrapper">
+            <img id="authorAvatar" src="" alt="Scholar Photo" class="author-avatar" onerror="this.src='https://ui-avatars.com/api/?name=Scholar&background=4338ca&color=fff&size=128'">
+            <div class="avatar-badge" title="Verified Scholar Profile">
+              <i class="fa-solid fa-check"></i>
+            </div>
+          </div>
+          <div class="profile-info">
+            <div class="profile-name-row">
+              <h2 id="authorName" class="author-name">Scholar Name</h2>
+              <span id="dataSourceBadge" class="source-badge">Google Scholar (Live)</span>
+            </div>
+            <p id="authorAffiliation" class="author-affiliation"><i class="fa-solid fa-building-columns"></i> Affiliation</p>
+            <div class="profile-meta-row">
+              <span id="authorEmail" class="meta-item"><i class="fa-solid fa-envelope"></i> <span>domain</span></span>
+              <a id="authorHomepage" href="#" target="_blank" rel="noopener noreferrer" class="meta-item meta-link hidden"><i class="fa-solid fa-globe"></i> <span>Homepage</span></a>
+              <a id="scholarProfileLink" href="#" target="_blank" rel="noopener noreferrer" class="meta-item meta-link"><i class="fa-brands fa-google"></i> <span>Scholar Profile</span></a>
+            </div>
+            <div id="authorInterests" class="interests-container">
+              <!-- Dynamically populated interest tags -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Export Actions Toolbar -->
+        <div class="profile-actions">
+          <button id="exportExcelBtn" class="btn btn-excel" title="Download Excel Sheet with Overview & Publications">
+            <i class="fa-solid fa-file-excel"></i>
+            <span>Export to Excel (.xlsx)</span>
+          </button>
+          <button id="exportCsvBtn" class="btn btn-secondary" title="Download CSV table of publications">
+            <i class="fa-solid fa-file-csv"></i>
+            <span>Export CSV</span>
+          </button>
+          <button id="printReportBtn" class="btn btn-secondary" title="Print or save as PDF">
+            <i class="fa-solid fa-print"></i>
+            <span>Print Report</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Key Citation Metric Cards -->
+      <div class="metrics-grid">
+        <!-- Citations Card -->
+        <div class="metric-card metric-citations">
+          <div class="metric-icon-box">
+            <i class="fa-solid fa-quote-right"></i>
+          </div>
+          <div class="metric-body">
+            <span class="metric-title">Total Citations</span>
+            <div class="metric-value-row">
+              <span id="citationsAll" class="metric-main-value">0</span>
+            </div>
+            <div class="metric-subtext">
+              <span class="subtext-label" id="recentCitationsLabel">Since 2021:</span>
+              <span id="citationsRecent" class="subtext-val">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- h-index Card -->
+        <div class="metric-card metric-hindex">
+          <div class="metric-icon-box">
+            <i class="fa-solid fa-chart-line"></i>
+          </div>
+          <div class="metric-body">
+            <span class="metric-title">h-index</span>
+            <div class="metric-value-row">
+              <span id="hIndexAll" class="metric-main-value">0</span>
+            </div>
+            <div class="metric-subtext">
+              <span class="subtext-label" id="recentHIndexLabel">Recent:</span>
+              <span id="hIndexRecent" class="subtext-val">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- i10-index Card -->
+        <div class="metric-card metric-i10">
+          <div class="metric-icon-box">
+            <i class="fa-solid fa-award"></i>
+          </div>
+          <div class="metric-body">
+            <span class="metric-title">i10-index</span>
+            <div class="metric-value-row">
+              <span id="i10IndexAll" class="metric-main-value">0</span>
+            </div>
+            <div class="metric-subtext">
+              <span class="subtext-label" id="recentI10Label">Recent:</span>
+              <span id="i10IndexRecent" class="subtext-val">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Publications Analyzed Card -->
+        <div class="metric-card metric-pubs">
+          <div class="metric-icon-box">
+            <i class="fa-solid fa-book-open"></i>
+          </div>
+          <div class="metric-body">
+            <span class="metric-title">Articles Analyzed</span>
+            <div class="metric-value-row">
+              <span id="pubsCount" class="metric-main-value">0</span>
+            </div>
+            <div class="metric-subtext">
+              <span class="subtext-label">Avg Citations/Paper:</span>
+              <span id="avgCitations" class="subtext-val">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Citation History Interactive Chart -->
+      <div class="card chart-card">
+        <div class="card-header">
+          <div class="header-left">
+            <h3><i class="fa-solid fa-chart-simple"></i> Yearly Citation History</h3>
+            <p>Annual research citations and trajectory over time</p>
+          </div>
+          <div class="chart-legend-badge">
+            <span class="legend-dot"></span> Citations per year
+          </div>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="citationChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Publications Table Section -->
+      <div class="card table-card">
+        <div class="card-header flex-wrap">
+          <div class="header-left">
+            <h3><i class="fa-solid fa-newspaper"></i> Publications & Research Papers</h3>
+            <p>Showing <span id="showingCount">0</span> of <span id="totalPubsCount">0</span> publications</p>
+          </div>
+
+          <!-- Table Controls: Search & Sort -->
+          <div class="table-controls">
+            <div class="table-search-box">
+              <i class="fa-solid fa-search"></i>
+              <input type="text" id="paperSearchInput" placeholder="Filter papers by title or author...">
+            </div>
+            <div class="sort-select-wrapper">
+              <select id="sortSelect" class="form-select">
+                <option value="citations_desc">Most Cited (High to Low)</option>
+                <option value="citations_asc">Least Cited</option>
+                <option value="year_desc">Newest First</option>
+                <option value="year_asc">Oldest First</option>
+                <option value="title_asc">Title (A - Z)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Responsive Table -->
+        <div class="table-responsive">
+          <table class="publications-table">
+            <thead>
+              <tr>
+                <th class="col-num">#</th>
+                <th class="col-title">Paper Title & Authors</th>
+                <th class="col-venue">Venue / Journal</th>
+                <th class="col-year text-center">Year</th>
+                <th class="col-citations text-right">Citations</th>
+                <th class="col-badge text-center">Scopus</th>
+                <th class="col-badge text-center">SCIE</th>
+                <th class="col-type text-center">First conference paper or general papers</th>
+                <th class="col-others text-center">Others</th>
+                <th class="col-action text-center">Scholar Link</th>
+              </tr>
+            </thead>
+            <tbody id="publicationsTableBody">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Empty Filter State -->
+        <div id="noPapersMessage" class="empty-state hidden">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <p>No publications match your filter criteria.</p>
+        </div>
+
+        <!-- Pagination Bar -->
+        <div class="pagination-bar">
+          <div class="page-size-selector">
+            <span>Show</span>
+            <select id="pageSizeSelect" class="form-select-sm">
+              <option value="10">10</option>
+              <option value="25" selected>25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+            <span>per page</span>
+          </div>
+
+          <div class="pagination-controls">
+            <button id="prevPageBtn" class="btn-page" title="Previous page">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <span id="pageInfo" class="page-info">Page 1 of 1</span>
+            <button id="nextPageBtn" class="btn-page" title="Next page">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Main JavaScript App -->
+  <script src="js/app.js"></script>
+</body>
+</html>
