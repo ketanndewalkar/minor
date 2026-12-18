@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
 
-const HINT_EXAMPLES = ['Andrew Ng', 'Geoffrey Hinton', 'Yann LeCun', 'Fei-Fei Li'];
-
 export default function HeroSearch({ onSearch, isLoading }) {
   const [query, setQuery] = useState('');
 
@@ -9,11 +7,6 @@ export default function HeroSearch({ onSearch, isLoading }) {
     e.preventDefault();
     if (!query.trim()) return;
     onSearch(query.trim());
-  };
-
-  const handleHintClick = (hint) => {
-    setQuery(hint);
-    onSearch(hint);
   };
 
   return (
@@ -32,7 +25,7 @@ export default function HeroSearch({ onSearch, isLoading }) {
               className="search-input"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search researcher name or paste Scholar profile URL..."
+              placeholder="Search researcher name or paste Google Scholar profile URL..."
               autoComplete="off"
               required
             />
@@ -62,21 +55,7 @@ export default function HeroSearch({ onSearch, isLoading }) {
             </span>
           </button>
         </form>
-
-        <div className="search-hints">
-          <span className="hints-label">Try:</span>
-          {HINT_EXAMPLES.map((hint) => (
-            <span
-              key={hint}
-              className="hint-pill"
-              onClick={() => handleHintClick(hint)}
-            >
-              {hint}
-            </span>
-          ))}
-        </div>
       </div>
     </section>
   );
 }
-

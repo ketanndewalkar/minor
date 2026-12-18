@@ -48,6 +48,7 @@ minor project1/
 ## ⚙️ Environment Variables
 
 ### Backend (`Backend/.env`)
+
 ```env
 PORT=5000
 NODE_ENV=development
@@ -55,6 +56,7 @@ CORS_ORIGIN=http://localhost:5173,http://localhost:3000
 ```
 
 ### Frontend (`Frontend/.env`)
+
 ```env
 VITE_API_BASE_URL=http://localhost:5000
 ```
@@ -64,18 +66,23 @@ VITE_API_BASE_URL=http://localhost:5000
 ## 🚀 Getting Started
 
 ### 1. Prerequisites
+
 Ensure you have **Node.js** (v18 or higher, v22 recommended) installed on your machine.
 
 ### 2. Install Dependencies
+
 You can install dependencies for both services with a single command from the project root:
+
 ```bash
 npm run install:all
 ```
-*(Or navigate into `Backend` and `Frontend` separately and run `npm install` in each).*
+
+_(Or navigate into `Backend` and `Frontend` separately and run `npm install` in each)._
 
 ### 3. Start Development Servers
 
 #### Running Backend:
+
 ```bash
 # From root:
 npm run start:backend
@@ -84,9 +91,11 @@ npm run start:backend
 cd Backend
 npm start
 ```
+
 The Backend API will run on **http://localhost:5000**.
 
 #### Running Frontend (React 19):
+
 ```bash
 # From root:
 npm run start:frontend
@@ -95,6 +104,7 @@ npm run start:frontend
 cd Frontend
 npm run dev
 ```
+
 The React 19 Frontend will run on **http://localhost:5173**.
 
 ---
@@ -103,7 +113,7 @@ The React 19 Frontend will run on **http://localhost:5173**.
 
 - **React 19 Modern Architecture**: Ultra-responsive component architecture, state management, and real-time reactive editing.
 - **Hero Explorer**: Search author names or paste full Google Scholar profile URLs.
-- **Quick Demo Scholar Hints**: Fast 1-click exploration for prominent researchers (*Andrew Ng, Geoffrey Hinton, Yann LeCun, Fei-Fei Li*).
+- **Quick Demo Scholar Hints**: Fast 1-click exploration for prominent researchers (_Andrew Ng, Geoffrey Hinton, Yann LeCun, Fei-Fei Li_).
 - **Citation & Impact Metrics**:
   - Total Citations (All-time vs Recent)
   - h-index (Overall vs Recent)
@@ -121,3 +131,19 @@ The React 19 Frontend will run on **http://localhost:5173**.
   - Generates multi-sheet `.xlsx` files with styled headers, zebra striping, and formula totals via ExcelJS.
   - Quick CSV export for lightweight tabular processing.
 - **Adaptive Dark / Light Themes**: Stored in `localStorage` for continuous preferences.
+
+---
+
+## ☁️ Deploying to Render
+
+This repository is ready for single-service deployment on [Render](https://render.com) (using the included `render.yaml` Blueprint or manual Web Service setup):
+
+1. Push your code to GitHub / GitLab.
+2. In Render, either:
+   - Click **New + → Blueprint** and select this repository (`render.yaml` configures everything automatically), **or**
+   - Click **New + → Web Service**, connect the repository, and use:
+     - **Runtime**: `Node`
+     - **Build Command**: `npm run build`
+     - **Start Command**: `npm start`
+     - **Health Check Path**: `/api/health`
+3. Optionally add `SERPAPI_KEY`, `ELSEVIER_API_KEY`, or `OPENALEX_API_KEY` in the Render **Environment** tab. Leave `VITE_API_BASE_URL` unset so the frontend uses relative `/api/...` requests against the same service.

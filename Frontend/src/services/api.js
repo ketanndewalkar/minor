@@ -9,11 +9,27 @@ export async function searchScholars(query) {
   return res.json();
 }
 
-export async function fetchScholarProfile(id, type = 'scholar') {
-  const res = await fetch(`${BASE_URL}/api/scholar/${encodeURIComponent(id)}?type=${type}`);
+export async function fetchScholarProfile(id, type = 'scholar', name = '') {
+  const params = new URLSearchParams({ type });
+  if (name) params.set('name', name);
+
+  const res = await fetch(`${BASE_URL}/api/scholar/${encodeURIComponent(id)}?${params.toString()}`);
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to fetch scholar profile');
+    throw new Error(errorData.details || errorData.error || 'Failed to fetch scholar profile');
+  }
+  return res.json();
+}
+
+export async function enrichPublications(publications, maxExternal = 60) {
+  const res = await fetch(`${BASE_URL}/api/scholar/enrich`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ publications, maxExternal })
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Failed to verify publications');
   }
   return res.json();
 }

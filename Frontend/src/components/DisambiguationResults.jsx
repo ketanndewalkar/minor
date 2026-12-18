@@ -16,7 +16,7 @@ export default function DisambiguationResults({ results, onSelectScholar }) {
           <div
             key={item.id || idx}
             className="result-card"
-            onClick={() => onSelectScholar(item.id, item.type)}
+            onClick={() => onSelectScholar(item.id, item.type, item.name)}
           >
             <div>
               <div className="result-name">{item.name}</div>
@@ -36,7 +36,15 @@ export default function DisambiguationResults({ results, onSelectScholar }) {
                 </span>
               ) : null}
               <span className="badge" style={{ marginLeft: 'auto' }}>
-                {item.type === 'scholar' ? 'Google Scholar' : 'Academic Network'}
+                {item.type === 'scholar'
+                  ? 'Google Scholar'
+                  : item.type === 'orcid'
+                    ? 'ORCID + Crossref'
+                    : item.type === 'semanticscholar'
+                      ? 'Semantic Scholar'
+                      : item.type === 'crossref-author'
+                        ? 'Crossref Index'
+                        : 'OpenAlex'}
               </span>
             </div>
           </div>

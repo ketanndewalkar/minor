@@ -13,7 +13,10 @@ export default function ProfileCard({
     scholar.name || 'Scholar'
   )}&background=4338ca&color=fff&size=128`;
 
-  const isGoogleScholar = scholar.userId && !scholar.userId.startsWith('A');
+  const isGoogleScholar =
+    scholar.userId &&
+    /^[a-zA-Z0-9_-]{12}$/.test(scholar.userId) &&
+    !/^A\d{6,}$/.test(scholar.userId);
 
   return (
     <div className="profile-card">

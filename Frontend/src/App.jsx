@@ -7,16 +7,23 @@ import ProfileCard from './components/ProfileCard';
 import MetricsCards from './components/MetricsCards';
 import CitationChart from './components/CitationChart';
 import PublicationsTable from './components/PublicationsTable';
+import PaperDetailsModal from './components/PaperDetailsModal';
 import Toast from './components/Toast';
 import {
   searchScholars,
   fetchScholarProfile,
+  enrichPublications,
   downloadExcel,
   downloadCsv
 } from './services/api';
 
 function ensurePublicationMetadata(pub) {
   if (!pub) return pub;
+  // Preserve backend-verified SCIE/Scopus metadata when present
+  if (pub.scopus && pub.scie && pub.paperType) {
+    return pub;
+  }
+
   const text = `${pub.title || ''} ${pub.venue || ''}`.toLowerCase();
   const isConf = /\b(conf|conference|proceedings|proc\.|symposium|workshop|annual meeting|neurips|iclr|icml|cvpr|eccv|iccv|acl|emnlp|aaai|ijcai|kdd|siggraph|infocom|chi|sigir|ubicomp|mobicom|osdi|sosp)\b/i.test(text);
   const isJournal = /\b(journal|transactions|trans\.|nature|science|cell|plos|ieee access|pnas|lancet|springer|elsevier|letters|review|communications|acm tog|jmlr)\b/i.test(text);
@@ -27,6 +34,7 @@ function ensurePublicationMetadata(pub) {
     paperType: pub.paperType || (isConf ? 'Conference Paper' : 'General Paper'),
     scopus: pub.scopus || (isArxiv ? 'No' : 'Yes'),
     scie: pub.scie || (isJournal ? 'Yes' : 'No'),
+    indexingStatus: pub.indexingStatus || 'Heuristic Estimate',
     others: pub.others || (isArxiv ? 'Preprint (arXiv)' : (isConf ? 'Conference Proceedings' : (isJournal ? 'SCIE Journal' : 'Peer-Reviewed')))
   };
 }
@@ -37,17 +45,59 @@ export default function App() {
   });
 
   const [isLoading, setIsLoading] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
   const [disambiguationList, setDisambiguationList] = useState([]);
   const [scholar, setScholar] = useState(null);
+  const [selectedPaper, setSelectedPaper] = useState(null);
   const [toasts, setToasts] = useState([]);
   const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [isExportingCsv, setIsExportingCsv] = useState(false);
 
-  // Sync theme with html root attribute
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('scholar_theme', theme);
   }, [theme]);
+
+  // Automatically enrich remaining unverified papers in the background (up to 160 papers)
+  useEffect(() => {
+    if (!scholar?.publications?.length) return;
+    const unverifiedCount = scholar.publications.filter((p) => !p.enriched).length;
+    if (unverifiedCount === 0) return;
+
+    let cancelled = false;
+
+    const runAutoVerify = async () => {
+      setIsVerifying(true);
+      let currentPubs = scholar.publications;
+      const maxAutoRounds = 3;
+
+      try {
+        for (let round = 0; round < maxAutoRounds; round++) {
+          if (cancelled) break;
+          const remaining = currentPubs.filter((p) => !p.enriched).length;
+          if (remaining === 0) break;
+
+          const res = await enrichPublications(currentPubs, 45);
+          if (cancelled || !res.success || !Array.isArray(res.publications)) break;
+
+          currentPubs = res.publications;
+          setScholar((prev) => {
+            if (!prev || prev.userId !== scholar.userId) return prev;
+            return { ...prev, publications: currentPubs };
+          });
+        }
+      } catch (err) {
+        console.warn('Background paper verification warning:', err.message);
+      } finally {
+        if (!cancelled) setIsVerifying(false);
+      }
+    };
+
+    runAutoVerify();
+    return () => {
+      cancelled = true;
+    };
+  }, [scholar?.userId]);
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
@@ -59,16 +109,16 @@ export default function App() {
 
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3500);
+    }, 3800);
   }, []);
 
-  const loadProfile = async (id, type = 'scholar') => {
+  const loadProfile = async (id, type = 'scholar', name = '') => {
     setIsLoading(true);
     setDisambiguationList([]);
     setScholar(null);
 
     try {
-      const data = await fetchScholarProfile(id, type);
+      const data = await fetchScholarProfile(id, type, name);
       if (!data.success || !data.data) {
         throw new Error(data.error || 'Failed to retrieve scholar profile');
       }
@@ -79,7 +129,13 @@ export default function App() {
       }
 
       setScholar(rawScholar);
-      addToast(`Loaded ${rawScholar.name}'s profile successfully!`, 'success');
+      addToast(
+        `Loaded ${rawScholar.name} (${rawScholar.publications?.length || 0} publications)`,
+        'success'
+      );
+      if (rawScholar.partialReason) {
+        addToast(rawScholar.partialReason, 'info');
+      }
     } catch (err) {
       console.error('Profile fetch error:', err);
       addToast(err.message || 'Error loading profile', 'error');
@@ -99,28 +155,24 @@ export default function App() {
         throw new Error(data.error || 'Failed to search');
       }
 
-      // If direct scholar ID was resolved
       if (data.directId) {
         await loadProfile(data.directId, 'scholar');
         return;
       }
 
-      // Exactly one result
       if (data.results && data.results.length === 1) {
-        await loadProfile(data.results[0].id, data.results[0].type);
+        await loadProfile(data.results[0].id, data.results[0].type, data.results[0].name);
         return;
       }
 
-      // Multiple results
       if (data.results && data.results.length > 1) {
         setDisambiguationList(data.results);
         setIsLoading(false);
         return;
       }
 
-      // No results
       setIsLoading(false);
-      addToast('No matching scholars found. Try another researcher name.', 'error');
+      addToast('No matching scholars found. Try pasting a Google Scholar profile URL.', 'error');
     } catch (err) {
       console.error('Search error:', err);
       setIsLoading(false);
@@ -128,19 +180,43 @@ export default function App() {
     }
   };
 
-  const handleUpdatePublication = (pubId, prop, value) => {
+  const handleUpdatePublication = (pubId, prop, value, isManualIndexing = false) => {
     setScholar((prev) => {
       if (!prev || !prev.publications) return prev;
       return {
         ...prev,
         publications: prev.publications.map((p) => {
           if (p.id === pubId) {
-            return { ...p, [prop]: value };
+            return {
+              ...p,
+              [prop]: value,
+              ...(isManualIndexing ? { indexingStatus: 'Manual Override', enriched: true } : {})
+            };
           }
           return p;
         })
       };
     });
+  };
+
+  const handleVerifyRemaining = async () => {
+    if (!scholar?.publications?.length || isVerifying) return;
+    setIsVerifying(true);
+    try {
+      const res = await enrichPublications(scholar.publications, 60);
+      if (res.success && Array.isArray(res.publications)) {
+        setScholar((prev) => ({
+          ...prev,
+          publications: res.publications
+        }));
+        addToast('Verified SCIE & Scopus indexing via Crossref & OpenAlex!', 'success');
+      }
+    } catch (err) {
+      console.error('Verification error:', err);
+      addToast(err.message || 'Failed to verify remaining publications', 'error');
+    } finally {
+      setIsVerifying(false);
+    }
   };
 
   const handleExportExcel = async () => {
@@ -173,18 +249,14 @@ export default function App() {
 
   return (
     <div className="app-container">
-      {/* Background Glows */}
       <div className="bg-glow bg-glow-1"></div>
       <div className="bg-glow bg-glow-2"></div>
 
-      {/* Navigation Bar */}
       <Navbar theme={theme} onToggleTheme={toggleTheme} />
 
       <main className="main-content">
-        {/* Search Hero */}
         <HeroSearch onSearch={handleSearch} isLoading={isLoading} />
 
-        {/* Disambiguation List */}
         {disambiguationList.length > 0 && (
           <DisambiguationResults
             results={disambiguationList}
@@ -192,10 +264,8 @@ export default function App() {
           />
         )}
 
-        {/* Loading Skeleton */}
         {isLoading && <LoadingSkeleton />}
 
-        {/* Scholar Analytics Dashboard */}
         {!isLoading && scholar && (
           <section className="section dashboard-section" id="dashboardSection">
             <ProfileCard
@@ -208,7 +278,7 @@ export default function App() {
 
             <MetricsCards
               stats={scholar.stats}
-              totalPubs={scholar.publications?.length || 0}
+              publications={scholar.publications || []}
             />
 
             <CitationChart
@@ -218,15 +288,20 @@ export default function App() {
 
             <PublicationsTable
               publications={scholar.publications || []}
-              onUpdatePublication={handleUpdatePublication}
+              onVerifyRemaining={handleVerifyRemaining}
+              onSelectPaper={setSelectedPaper}
+              isVerifying={isVerifying}
             />
           </section>
         )}
       </main>
 
-      {/* Toast Notifications */}
+      <PaperDetailsModal
+        paper={selectedPaper}
+        onClose={() => setSelectedPaper(null)}
+      />
+
       <Toast toasts={toasts} />
     </div>
   );
 }
-

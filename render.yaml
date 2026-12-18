@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: scholarmetrics
+    runtime: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: SERPAPI_KEY
+        sync: false
+      - key: ELSEVIER_API_KEY
+        sync: false
+      - key: OPENALEX_API_KEY
+        sync: false
